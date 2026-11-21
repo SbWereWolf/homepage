@@ -1,0 +1,58 @@
+{
+	admin off
+	auto_https disable_redirects
+}
+
+(staticFiles) {
+	root * {args[0]}
+
+	@directoryRedirect {
+		not path */
+		file {path}/
+	}
+
+	@directoryWithoutIndex {
+		path */
+		file {path}/
+		not file {path}index.html
+	}
+
+	route {
+		map {query} {querySuffix} {
+			"" ""
+			default "?{query}"
+		}
+		redir @directoryRedirect {scheme}://kv1.me{path}/{querySuffix} 301
+		respond @directoryWithoutIndex 403
+		file_server {
+			index index.html
+		}
+	}
+}
+
+http://kv1.me, https://kv1.me {
+	redir /home /home/ 301
+
+	handle /health {
+		respond 204
+	}
+
+	handle /metrics/data.json {
+		header {
+			Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+			Pragma "no-cache"
+			Expires "0"
+		}
+		root * /var/www
+		file_server
+	}
+
+	@siteSections path /home/* /metrics/*
+	handle @siteSections {
+		import staticFiles /var/www
+	}
+
+	handle {
+		import staticFiles /var/www/business-card
+	}
+}
